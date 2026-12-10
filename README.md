@@ -4,6 +4,8 @@ This repository contains the [ZFLAG desktop website](index.html), its Render sta
 
 ## Download the latest ZFLAG for Windows 10/11 (x64)
 
+**v2.0.66 candidate:** The main desktop installer build now includes FFM 4.3.1 individual preset selection in the Flag Library. The existing v2.0.65 download remains listed until the new installer has passed build and installation checks. Upstream memory/offset code is not included.
+
 **v2.0.65 — native compatibility diagnosis:** ZFLAG now records a verified missing-container failure for the current Roblox PID, clearly shows native injection as unavailable, and prevents repeated large native scans for that PID. A Windows named-mutex guard prevents new duplicate backend processes. Stage safe config remains available for officially supported startup flags. This does not alter Roblox memory discovery or prove new FastFlags work.
 
 **v2.0.64 fixes the stuck-at-zero bulk UI:** a 35-second native batch timeout, responsive Stop that terminates only ZFLAG's helper process, honest elapsed scan status, recovery from lost backend polling, and more legible toolbar layout. Native writes and in-game effectiveness remain unverified outside Windows CI.

@@ -35,3 +35,5 @@ v2.0.64 installer SHA-256: 3335c10d512f718543100873e2a39770db2be79c441e8ff5d9e57
 ZFLAG v2.0.65: Record confirmed native FastFlag container missing for matching Roblox PID; prevent repeated unsupported bulk scans; single-instance Windows backend guard; accurate process versus native compatibility wording.
 Windows build and install tests: https://github.com/MadeByZebra/zflag-site/actions/runs/41254338328
 v2.0.65 installer SHA-256: 37f06da36c86f1c7e4950ca01361b79a9537394b7f9701d84f575821eb8af002
+
+ZFLAG v2.0.66 candidate: main desktop FFM 4.3.1 individual preset selection; build and Windows smoke test required. Existing download unchanged pending verification.
