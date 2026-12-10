@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "ZFLAG Supported Config"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 OFFICIAL_SOURCE = "https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569"
 
 ALLOWLIST = {
@@ -98,6 +98,48 @@ def normalize_preset(data: Any) -> tuple[dict[str, str], dict[str, int]]:
         except ValueError:
             invalid += 1
     return accepted, {"accepted": len(accepted), "unsupported": unsupported, "invalid": invalid}
+
+
+def ffm_preset_choices(data: Any) -> list[tuple[str, dict]]:
+    """Read FFM 4.3.1 preset exports without executing or importing upstream code.
+
+    A preset collection is a list of objects with a name and flags mapping.
+    A flat JSON object or single wrapped preset remains supported.
+    """
+    if isinstance(data, dict):
+        return [(str(data.get("name", "Imported preset"))[:120]
+                 if isinstance(data.get("flags"), dict) else "Imported preset", data)]
+    if not isinstance(data, list) or not data:
+        raise ValueError("Expected a flag object or nonempty FFM preset collection")
+    if len(data) > 1000:
+        raise ValueError("Preset collection exceeds 1000 entries")
+    choices = []
+    for i, preset in enumerate(data, 1):
+        if not isinstance(preset, dict) or not isinstance(preset.get("flags"), dict):
+            raise ValueError("Invalid preset at position " + str(i))
+        name = preset.get("name")
+        if not isinstance(name, str) or not name.strip():
+            name = "Preset " + str(i)
+        choices.append((name.strip()[:120], preset["flags"]))
+    return choices
+
+
+def read_preset_file(path: Path) -> list[tuple[str, dict]]:
+    """Read local JSON only, with size and duplicate-key safeguards."""
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate JSON key: " + key[:120])
+            result[key] = value
+        return result
+
+    with path.open("rb") as source:
+        raw = source.read(5 * 1024 * 1024 + 1)
+    if len(raw) > 5 * 1024 * 1024:
+        raise ValueError("Preset file exceeds 5 MiB")
+    return ffm_preset_choices(json.loads(raw.decode("utf-8-sig"),
+                                         object_pairs_hook=unique_object))
 
 
 def roblox_versions_dir(localappdata: Path | None = None) -> Path:
@@ -331,12 +373,45 @@ def open_gui() -> None:
         return config_target(Path(exe_var.get()))
 
     def import_json():
-        source = filedialog.askopenfilename(parent=root, title="Import ZFLAG JSON preset",
+        source = filedialog.askopenfilename(parent=root, title="Import ZFLAG / FFM JSON preset",
                                             filetypes=(("JSON files", "*.json"), ("All files", "*.*")))
         if not source:
             return
         try:
-            data = json.loads(Path(source).read_text(encoding="utf-8-sig"))
+            choices = read_preset_file(Path(source))
+            if len(choices) == 1:
+                data = choices[0][1]
+            else:
+                dialog = tk.Toplevel(root)
+                dialog.title("Choose one FFM preset")
+                dialog.transient(root)
+                dialog.geometry("520x360")
+                ttk.Label(dialog, text="Choose one preset. Nothing is written to Roblox.").pack(
+                    anchor="w", padx=12, pady=12)
+                frame = ttk.Frame(dialog)
+                frame.pack(fill="both", expand=True, padx=12)
+                listing = tk.Listbox(frame, exportselection=False)
+                bar = ttk.Scrollbar(frame, orient="vertical", command=listing.yview)
+                listing.configure(yscrollcommand=bar.set)
+                listing.pack(side="left", fill="both", expand=True)
+                bar.pack(side="right", fill="y")
+                for i, (name, _) in enumerate(choices, 1):
+                    listing.insert("end", str(i) + ". " + name)
+                chosen = []
+                def confirm_choice():
+                    if listing.curselection():
+                        chosen.append(listing.curselection()[0])
+                        dialog.destroy()
+                listing.bind("<Double-Button-1>", lambda _: confirm_choice())
+                ttk.Button(dialog, text="Import selected", command=confirm_choice).pack(pady=12)
+                dialog.bind("<Escape>", lambda _: dialog.destroy())
+                dialog.wait_visibility()
+                dialog.grab_set()
+                listing.focus_set()
+                root.wait_window(dialog)
+                if not chosen:
+                    return
+                data = choices[chosen[0]][1]
             accepted, counts = normalize_preset(data)
             if not accepted:
                 raise ValueError("No flags on the published allowlist were found in this file.")
@@ -412,7 +487,7 @@ def open_gui() -> None:
         except (OSError, ValueError, json.JSONDecodeError) as exc:
             messagebox.showerror("Restore failed", str(exc), parent=root)
 
-    ttk.Button(action_bar, text="Import ZFLAG JSON", command=import_json).pack(side="left", padx=(0, 8))
+    ttk.Button(action_bar, text="Import ZFLAG / FFM JSON", command=import_json).pack(side="left", padx=(0, 8))
     ttk.Button(action_bar, text="Preview", command=preview).pack(side="left", padx=(0, 8))
     ttk.Button(action_bar, text="Stage supported config", command=stage).pack(side="left", padx=(0, 8))
     ttk.Button(action_bar, text="Restore backup", command=restore).pack(side="left")
