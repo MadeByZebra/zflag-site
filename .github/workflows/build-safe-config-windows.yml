@@ -68,10 +68,11 @@ jobs:
             safe_config/dist/ZFLAG_Supported_Config_SHA256.txt
 
       - name: Publish tested supported-config utility (not a live injector)
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: safe-config-v1.0.0
-          name: ZFLAG Supported Config v1.0.0 for Windows
+          tag_name: safe-config-v1.0.1
+          name: ZFLAG Supported Config v1.0.1 for Windows
           prerelease: false
           body: |
             Standalone Windows GUI for Roblox officially allowlisted FastFlag startup settings.
@@ -82,6 +83,7 @@ jobs:
             - Imports ZFLAG JSON presets and rejects names outside Roblox's published allowlist.
             - Validates flag types, stages to ClientAppSettings.json, backs up previous settings and verifies written file.
             - Supports restoring earlier backups.
+            - Imports a selected preset from FFM 4.3.1 JSON collections with duplicate-key and size checks.
             
             IMPORTANT: This is NOT a live memory injector and cannot unlock all FastFlags.
             Roblox can change its allowlist; client behavior must be checked after restarting Roblox.

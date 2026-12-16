@@ -6,6 +6,7 @@ from pathlib import Path
 from zflag_supported_config import (
     ALLOWED, config_target, discover_roblox, get_existing,
     normalize_preset, normalize_value, restore_backup, write_verified,
+    ffm_preset_choices, read_preset_file,
 )
 
 class SupportedConfigTests(unittest.TestCase):
@@ -52,6 +53,51 @@ class SupportedConfigTests(unittest.TestCase):
         }})
         self.assertEqual(len(selected), 2)
         self.assertEqual(stats["unsupported"], 1)
+
+    def test_ffm_431_collection_keeps_choices_separate(self):
+        choices = ffm_preset_choices([
+            {"id": "one", "name": "Low", "flags": {"DFIntTextureQualityOverride": 1}},
+            {"id": "two", "name": "High", "flags": {
+                "DFIntTextureQualityOverride": 3, "DFIntServerTickRate": 999}},
+        ])
+        self.assertEqual([name for name, _ in choices], ["Low", "High"])
+        self.assertEqual(normalize_preset(choices[0][1])[0],
+                         {"DFIntTextureQualityOverride": "1"})
+        values, stats = normalize_preset(choices[1][1])
+        self.assertEqual(values, {"DFIntTextureQualityOverride": "3"})
+        self.assertEqual(stats["unsupported"], 1)
+
+    def test_ffm_invalid_collection_rejected(self):
+        for payload in ([], [None], [{"name": "bad", "flags": []}], "not an object"):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                ffm_preset_choices(payload)
+
+    def test_ffm_duplicate_json_keys_rejected_without_mutation(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "presets.json"
+            original = b'{"FFlagDebugSkyGray":true,"FFlagDebugSkyGray":false}'
+            path.write_bytes(original)
+            with self.assertRaises(ValueError):
+                read_preset_file(path)
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_ffm_read_bom_and_preserve_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "presets.json"
+            original = json.dumps([{"name": "Gray", "flags":
+                                    {"FFlagDebugSkyGray": True}}]).encode("utf-8-sig")
+            path.write_bytes(original)
+            choices = read_preset_file(path)
+            self.assertEqual(normalize_preset(choices[0][1])[0],
+                             {"FFlagDebugSkyGray": "True"})
+            self.assertEqual(path.read_bytes(), original)
+
+    def test_ffm_oversized_file_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "presets.json"
+            path.write_bytes(b" " * (5 * 1024 * 1024 + 1))
+            with self.assertRaises(ValueError):
+                read_preset_file(path)
 
     def test_file_staging_backup_and_restore(self):
         with tempfile.TemporaryDirectory() as d:
