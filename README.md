@@ -4,7 +4,7 @@ This repository contains the [ZFLAG desktop website](index.html), its Render sta
 
 ## Download the latest ZFLAG for Windows 10/11 (x64)
 
-**v2.0.66 candidate:** The main desktop installer build now includes FFM 4.3.1 individual preset selection in the Flag Library. The existing v2.0.65 download remains listed until the new installer has passed build and installation checks. Upstream memory/offset code is not included.
+**v2.0.66 — published December 10, 2026:** The main desktop installer includes FFM 4.3.1 individual preset selection in the Flag Library. The release reports successful offline regression and Windows installation tests. FFM 4.3.3 is not integrated, and no upstream memory/offset code was imported.
 
 **v2.0.65 — native compatibility diagnosis:** ZFLAG now records a verified missing-container failure for the current Roblox PID, clearly shows native injection as unavailable, and prevents repeated large native scans for that PID. A Windows named-mutex guard prevents new duplicate backend processes. Stage safe config remains available for officially supported startup flags. This does not alter Roblox memory discovery or prove new FastFlags work.
 
@@ -12,7 +12,7 @@ This repository contains the [ZFLAG desktop website](index.html), its Render sta
 
 **v2.0.63 adds a confirmed-failure-only fallback draft:** after a native apply result, the installed editor can copy explicit failures into a separate preset for another manual attempt using the alternative existing engine. Unverified outcomes are excluded, and automatic dual-engine memory writes, a faster engine, and broader Roblox flag support are not claimed.
 
-**[Download ZFLAG_Setup.exe — v2.0.65](https://github.com/MadeByZebra/zflag-site/releases/download/v2.0.65/ZFLAG_Setup.exe)**
+**[Download ZFLAG_Setup.exe — v2.0.66](https://github.com/MadeByZebra/zflag-site/releases/download/v2.0.66/ZFLAG_Setup.exe)**
 
 - **FastFlag Library is IN the installed Windows app**, not just the browser: click **Flag Library** in the sidebar.
 - **v2.0.62** also corrects a proven data import error: 81 archive notes and 9 invalid-format names had been mistakenly presented as flags. It keeps separate value/description fields, typed JSON validation, centered top navigation and smoother transitions.
