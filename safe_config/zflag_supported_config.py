@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 APP_NAME = "ZFLAG Supported Config"
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.0.1"
 OFFICIAL_SOURCE = "https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-flags/3966569"
 
 ALLOWLIST = {
@@ -79,6 +79,32 @@ def normalize_value(flag: str, value: Any) -> str:
             raise ValueError(flag + " is outside the 32-bit integer range")
         return str(num)
     raise ValueError("Unsupported flag data type for " + flag)
+
+
+def preset_choices(data: Any) -> list[tuple[str, dict]]:
+    """Read plain maps, single preset wrappers or named preset collections.
+    Never merge a collection silently; the caller must select one preset.
+    """
+    if isinstance(data, dict) and isinstance(data.get("presets"), list):
+        data = data["presets"]
+    if isinstance(data, list):
+        choices = []
+        for index, item in enumerate(data, start=1):
+            if not isinstance(item, dict) or not isinstance(item.get("flags"), dict):
+                raise ValueError("Preset collection entry " + str(index) + " must contain a flags object")
+            name = item.get("name")
+            label = name.strip() if isinstance(name, str) and name.strip() else "Preset " + str(index)
+            choices.append((str(index) + ". " + label, item["flags"]))
+        if not choices:
+            raise ValueError("Preset collection is empty")
+        return choices
+    if isinstance(data, dict):
+        if "flags" in data:
+            if not isinstance(data["flags"], dict):
+                raise ValueError("Preset flags must be a JSON object")
+            return [("Imported preset", data["flags"])]
+        return [("Imported flag map", data)]
+    raise ValueError("Expected a JSON flag map or a preset collection")
 
 
 def normalize_preset(data: Any) -> tuple[dict[str, str], dict[str, int]]:
@@ -212,7 +238,7 @@ def restore_backup(target: Path, backup: Path) -> Path | None:
 
 def open_gui() -> None:
     import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox
+    from tkinter import ttk, filedialog, messagebox, simpledialog
     import webbrowser
 
     background, surface, border = "#090b0e", "#15191e", "#343b42"
@@ -271,7 +297,7 @@ def open_gui() -> None:
             status("No normal Roblox Player installation found in LocalAppData.")
 
     ttk.Button(version_frame, text="Refresh", command=refresh_versions).pack(side="left")
-    ttk.Label(main, text="Published Roblox allowlist is subject to change. Only flags on the initial official list are included.",
+    ttk.Label(main, text="Native engine container not found? Use this separate startup-config workflow. The published allowlist can change; only the initial official list is included.",
               foreground=muted, wraplength=840).pack(anchor="w", pady=(7, 20))
 
     ttk.Label(main, text="EDIT ALLOWLISTED SETTINGS", font=("Segoe UI Semibold", 10),
@@ -337,12 +363,24 @@ def open_gui() -> None:
             return
         try:
             data = json.loads(Path(source).read_text(encoding="utf-8-sig"))
-            accepted, counts = normalize_preset(data)
+            choices = preset_choices(data)
+            index = 0
+            if len(choices) > 1:
+                labels = "\n".join(label for label, _ in choices[:40])
+                if len(choices) > 40:
+                    labels += "\n... " + str(len(choices) - 40) + " additional presets"
+                choice = simpledialog.askinteger("Choose one preset",
+                    "Select a preset number (1–" + str(len(choices)) + "):\n" + labels,
+                    minvalue=1, maxvalue=len(choices), parent=root)
+                if choice is None:
+                    return
+                index = choice - 1
+            accepted, counts = normalize_preset(choices[index][1])
             if not accepted:
                 raise ValueError("No flags on the published allowlist were found in this file.")
             selected.update(accepted)
             render()
-            status("Imported " + str(counts["accepted"]) + " allowed; skipped " +
+            status("Imported " + choices[index][0] + ": " + str(counts["accepted"]) + " allowed; skipped " +
                    str(counts["unsupported"]) + " other names and " +
                    str(counts["invalid"]) + " invalid values.")
         except (OSError, ValueError, json.JSONDecodeError) as exc:

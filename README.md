@@ -24,6 +24,14 @@ This repository contains the [ZFLAG desktop website](index.html), its Render sta
 
 **[Successful Windows build and integration tests](https://github.com/MadeByZebra/zflag-site/actions/runs/40782936802).**
 
+## Native engine troubleshooting — December 17, 2026
+
+If the Activity console reports `FastFlag container not found in memory`, successful memory writes have not been established. Process detection and valid JSON do not imply native engine compatibility. Do not repeatedly attempt the same failing batch.
+
+Use the separate supported local configuration utility instead: [published supported-config v1.0.0](https://github.com/MadeByZebra/zflag-site/releases/tag/safe-config-v1.0.0). Close Roblox, import a JSON preset, preview the allowlisted settings, stage the file, and restart Roblox. The utility backs up existing settings. It is not a live injector.
+
+Supported-config v1.0.1 source adds individual selection from preset collections and explicit integer 0/1 regression coverage. Its Windows release is pending successful CI. The main desktop executable and native injection engine are unchanged.
+
 ## True Black website refresh — October 27, 2026
 
 The homepage and documentation are the two published HTML pages. Both use the original `zflag-logo.png` for page branding and favicon. The homepage's default dark theme is true black (`#000000`) with subtle dark cards, white/silver controls, and no blue-gray page gradients. Documentation uses the same visual system. Mobile documentation navigation closes on outside tap and guide search no longer rewrites the current URL. The redesigned interactive app preview and v2.0.58 installer download are preserved. **This is a website-only release, not an update to the Windows executable.**

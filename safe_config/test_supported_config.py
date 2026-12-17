@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from zflag_supported_config import (
     ALLOWED, config_target, discover_roblox, get_existing,
-    normalize_preset, normalize_value, restore_backup, write_verified,
+    normalize_preset, normalize_value, preset_choices, restore_backup, write_verified,
 )
 
 class SupportedConfigTests(unittest.TestCase):
@@ -52,6 +52,28 @@ class SupportedConfigTests(unittest.TestCase):
         }})
         self.assertEqual(len(selected), 2)
         self.assertEqual(stats["unsupported"], 1)
+
+    def test_integer_zero_and_one_stay_numeric(self):
+        for value in (0, 1, "0", "1"):
+            self.assertEqual(normalize_value("DFIntTextureQualityOverride", value), str(value))
+        self.assertEqual(normalize_value("FFlagDebugSkyGray", "0"), "False")
+        self.assertEqual(normalize_value("FFlagDebugSkyGray", "1"), "True")
+
+    def test_collection_selection_does_not_merge_presets(self):
+        data = [
+            {"name": "First", "flags": {"DFIntTextureQualityOverride": 0}},
+            {"name": "Second", "flags": {"DFIntTextureQualityOverride": 1, "DFIntServerTickRate": 99}},
+        ]
+        choices = preset_choices(data)
+        self.assertEqual([label for label, _ in choices], ["1. First", "2. Second"])
+        self.assertEqual(normalize_preset(choices[0][1])[0], {"DFIntTextureQualityOverride": "0"})
+        self.assertEqual(normalize_preset(choices[1][1])[0], {"DFIntTextureQualityOverride": "1"})
+        self.assertEqual(preset_choices({"presets": data}), choices)
+
+    def test_malformed_preset_collection_is_rejected(self):
+        for data in ([], [{"name": "bad"}], {"flags": []}):
+            with self.assertRaises(ValueError):
+                preset_choices(data)
 
     def test_file_staging_backup_and_restore(self):
         with tempfile.TemporaryDirectory() as d:
